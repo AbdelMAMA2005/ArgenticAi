@@ -1,0 +1,57 @@
+"""Few-shot examples in ReAct format for the grid agent.
+
+Inspired by the ReAct paper (Yao et al., 2022): instead of asking the model
+to follow abstract rules, show it complete Thought → Share → Action →
+Observation cycles. The prompt ends with an example for the model to follow.
+
+These examples are injected at the start of each LLM call (see agent.py).
+"""
+
+REACT_EXAMPLES = """\
+=== EXPECTED FORMAT EXAMPLES ===
+Each cycle contains Thought, then Share, then Action.
+The environment then returns an Observation (the action result).
+
+--- EXAMPLE 1: exploration, RAG after a wall, landmark sharing ---
+
+Thought: Position (X=1, Y=1). The cells around me are empty except for a wall north. I avoid UP and explore down.
+Share: 0
+Action: DOWN
+Observation: Moved to (X=1, Y=2). Empty cell.
+
+Thought: Position (X=1, Y=2). Nothing new to share.
+Share: 0
+Action: UP
+Observation: Hit a wall moving UP from (X=1, Y=2). You stay in place. UP is now blocked here.
+
+Thought: UP is blocked from (X=1, Y=2). I will try RIGHT.
+Share: 0
+Action: RIGHT
+Observation: Moved to (X=2, Y=2). +10 points (Buoy). B added to my map.
+
+Thought: I found B at (X=2, Y=2). I will share it with nearby agents.
+Share: 1
+Action: DOWN
+Observation: Moved to (X=2, Y=3).
+
+--- EXAMPLE 2: receive information from another agent, then share ---
+
+Thought: Agent 1 told me "Exit at (X=4, Y=3)." S is now on my map. I will move closer.
+Share: 0
+Action: RIGHT
+Observation: Moved to (X=3, Y=3).
+
+Thought: I will share S with nearby agents.
+Share: 1
+Action: RIGHT
+Observation: Moved to (X=4, Y=3). +100 points (Exit). Participation complete.
+
+=== RULES FROM THESE EXAMPLES ===
+- Thought: at most 1–2 sentences, grounded in the map and RAG memory.
+- Share: 0 = share nothing. 1, 2, ... = landmark index in your menu.
+- Action: exactly one of UP, DOWN, LEFT, RIGHT, or STAY.
+- Never choose a move that already hit a wall at this position.
+- If S is on your map, prioritize moving closer to it.
+- Share a recently discovered B or S (Share: 1 or higher).
+- Never repeat an identical message consecutively.
+"""
